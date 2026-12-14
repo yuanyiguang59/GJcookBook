@@ -2,6 +2,7 @@ package com.example.gjcookbook.data.repository
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -38,5 +39,21 @@ class FakeRecipeRepositoryTest {
         val found = repository.getRecipeById(first.id)
         assertNotNull(found)
         assertEquals(first, found)
+    }
+
+    @Test
+    fun getRecipeById_unknownId_returnsNull() {
+        assertNull(repository.getRecipeById("does-not-exist"))
+    }
+
+    @Test
+    fun getRecipeById_differentIds_returnDistinctContent() {
+        val tomatoEgg = repository.getRecipeById("tomato-egg")
+        val braisedPork = repository.getRecipeById("braised-pork")
+        assertNotNull(tomatoEgg)
+        assertNotNull(braisedPork)
+        assertTrue(tomatoEgg!!.title != braisedPork!!.title)
+        assertTrue(tomatoEgg.ingredients != braisedPork.ingredients)
+        assertTrue(tomatoEgg.steps != braisedPork.steps)
     }
 }
