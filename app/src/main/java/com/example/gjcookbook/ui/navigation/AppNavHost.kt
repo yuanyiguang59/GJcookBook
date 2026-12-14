@@ -12,47 +12,60 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.example.gjcookbook.ui.detail.RecipeDetailScreen
 import com.example.gjcookbook.ui.home.HomeScreen
 import com.example.gjcookbook.ui.navigation.TopLevelDestination.Home
 import com.example.gjcookbook.ui.navigation.TopLevelDestination.Profile
+
+private const val RecipeDetailRoute = "recipe/{recipeId}"
+private const val RecipeIdArg = "recipeId"
+
+private fun recipeDetailRoute(recipeId: String) = "recipe/$recipeId"
 
 @Composable
 fun AppNavHost(modifier: Modifier = Modifier) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
+    val showBottomBar = TopLevelDestination.entries.any { destination ->
+        currentDestination?.hierarchy?.any { it.route == destination.route } == true
+    }
 
     Scaffold(
         modifier = modifier,
         bottomBar = {
-            NavigationBar {
-                TopLevelDestination.entries.forEach { destination ->
-                    val selected = currentDestination
-                        ?.hierarchy
-                        ?.any { it.route == destination.route } == true
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = {
-                            navController.navigate(destination.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
+            if (showBottomBar) {
+                NavigationBar {
+                    TopLevelDestination.entries.forEach { destination ->
+                        val selected = currentDestination
+                            ?.hierarchy
+                            ?.any { it.route == destination.route } == true
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = {
+                                navController.navigate(destination.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
                                 }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = destination.icon,
-                                contentDescription = stringResource(destination.labelRes),
-                            )
-                        },
-                        label = { Text(stringResource(destination.labelRes)) },
-                    )
+                            },
+                            icon = {
+                                Icon(
+                                    imageVector = destination.icon,
+                                    contentDescription = stringResource(destination.labelRes),
+                                )
+                            },
+                            label = { Text(stringResource(destination.labelRes)) },
+                        )
+                    }
                 }
             }
         },
@@ -63,11 +76,26 @@ fun AppNavHost(modifier: Modifier = Modifier) {
             modifier = Modifier.padding(innerPadding),
         ) {
             composable(Home.route) {
-                // Detail navigation is wired in a follow-up PR.
-                HomeScreen(onRecipeClick = { })
+                HomeScreen(
+                    onRecipeClick = { recipeId ->
+                        navController.navigate(recipeDetailRoute(recipeId))
+                    },
+                )
             }
             composable(Profile.route) {
                 ProfilePlaceholderScreen()
+            }
+            composable(
+                route = RecipeDetailRoute,
+                arguments = listOf(
+                    navArgument(RecipeIdArg) { type = NavType.StringType },
+                ),
+            ) { entry ->
+                val recipeId = entry.arguments?.getString(RecipeIdArg).orEmpty()
+                RecipeDetailScreen(
+                    recipeId = recipeId,
+                    onBack = { navController.popBackStack() },
+                )
             }
         }
     }

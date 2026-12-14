@@ -8,4 +8,11 @@
     <string name="difficulty_easy">简单</string>
     <string name="difficulty_medium">中等</string>
     <string name="difficulty_hard">较难</string>
+    <string name="recipe_detail_back">返回</string>
+    <string name="recipe_detail_not_found_title">未找到菜谱</string>
+    <string name="recipe_detail_not_found">找不到这道菜谱，请返回首页再试。</string>
+    <string name="recipe_detail_ingredients">材料</string>
+    <string name="recipe_detail_steps">步骤</string>
+    <string name="recipe_detail_bullet_item">· %1$s</string>
+    <string name="recipe_detail_step_item">%1$d. %2$s</string>
 </resources>
