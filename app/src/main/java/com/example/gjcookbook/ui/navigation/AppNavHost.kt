@@ -63,7 +63,8 @@ fun AppNavHost(modifier: Modifier = Modifier) {
             modifier = Modifier.padding(innerPadding),
         ) {
             composable(Home.route) {
-                HomeScreen()
+                // Detail navigation is wired in a follow-up PR.
+                HomeScreen(onRecipeClick = { })
             }
             composable(Profile.route) {
                 ProfilePlaceholderScreen()
