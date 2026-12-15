@@ -36,7 +36,9 @@ import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.RestaurantMenu
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SoupKitchen
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -70,10 +72,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.gjcookbook.R
 import com.example.gjcookbook.data.model.CookTimePresets
 import com.example.gjcookbook.data.model.Recipe
+import com.example.gjcookbook.data.model.StepTimeParser
 import com.example.gjcookbook.data.repository.RecipeRepository
 import com.example.gjcookbook.ui.components.RecipeImage
 import com.example.gjcookbook.ui.components.SectionHeader
 import com.example.gjcookbook.ui.components.SoftTagChip
+import com.example.gjcookbook.ui.timer.ActiveTimersPanel
+import com.example.gjcookbook.ui.timer.StartTimerDialog
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
 @Composable
@@ -98,6 +103,8 @@ fun RecipeDetailScreen(
     var checkedSteps by rememberSaveable { mutableStateOf(setOf<Int>()) }
     var showShoppingDialog by remember { mutableStateOf(false) }
     var pendingShoppingToast by remember { mutableStateOf(false) }
+    var generalTimerVisible by remember { mutableStateOf(false) }
+    var stepTimerRequest by remember { mutableStateOf<Pair<String, Int>?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(pendingShoppingToast) {
@@ -171,6 +178,14 @@ fun RecipeDetailScreen(
                                 ),
                             )
                         }
+                        if (cookMode) {
+                            IconButton(onClick = { generalTimerVisible = true }) {
+                                Icon(
+                                    imageVector = Icons.Filled.Timer,
+                                    contentDescription = stringResource(R.string.timer_title),
+                                )
+                            }
+                        }
                         IconButton(onClick = { menuExpanded = true }) {
                             Icon(
                                 imageVector = Icons.Filled.MoreVert,
@@ -237,6 +252,10 @@ fun RecipeDetailScreen(
                             checkedSteps + index
                         }
                     },
+                    onStartStepTimer = { stepIndex, stepText ->
+                        val minutes = StepTimeParser.defaultMinutes(stepText) ?: 5
+                        stepTimerRequest = "步骤 ${stepIndex + 1}" to minutes
+                    },
                     contentPadding = innerPadding,
                 )
             }
@@ -260,6 +279,20 @@ fun RecipeDetailScreen(
                 pendingShoppingToast = true
             },
             onDismiss = { showShoppingDialog = false },
+        )
+    }
+    if (generalTimerVisible) {
+        StartTimerDialog(
+            title = stringResource(R.string.timer_title),
+            defaultMinutes = 5,
+            onDismiss = { generalTimerVisible = false },
+        )
+    }
+    stepTimerRequest?.let { (label, minutes) ->
+        StartTimerDialog(
+            title = label,
+            defaultMinutes = minutes,
+            onDismiss = { stepTimerRequest = null },
         )
     }
 }
@@ -419,6 +452,7 @@ private fun CookModeContent(
     recipe: Recipe,
     checkedSteps: Set<Int>,
     onToggleStep: (Int) -> Unit,
+    onStartStepTimer: (Int, String) -> Unit,
     contentPadding: PaddingValues,
 ) {
     LazyColumn(
@@ -439,7 +473,8 @@ private fun CookModeContent(
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            ActiveTimersPanel()
+            Spacer(modifier = Modifier.height(8.dp))
             SectionHeader(
                 text = stringResource(R.string.recipe_detail_steps),
                 icon = Icons.Filled.SoupKitchen,
@@ -468,8 +503,18 @@ private fun CookModeContent(
                     } else {
                         MaterialTheme.colorScheme.onSurface
                     },
-                    modifier = Modifier.padding(end = 8.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp),
                 )
+                FilledTonalIconButton(
+                    onClick = { onStartStepTimer(index, step) },
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Timer,
+                        contentDescription = stringResource(R.string.timer_start),
+                    )
+                }
             }
         }
     }

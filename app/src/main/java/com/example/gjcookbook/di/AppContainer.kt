@@ -7,6 +7,7 @@ import com.example.gjcookbook.data.repository.RecipeRepository
 import com.example.gjcookbook.data.repository.RoomRecipeRepository
 import com.example.gjcookbook.data.repository.RoomShoppingRepository
 import com.example.gjcookbook.data.repository.ShoppingRepository
+import com.example.gjcookbook.timer.CookTimerController
 
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
@@ -20,4 +21,5 @@ class AppContainer(context: Context) {
     val shoppingRepository: ShoppingRepository = RoomShoppingRepository(
         dao = database.shoppingDao(),
     )
+    val timerController: CookTimerController = CookTimerController.get(appContext)
 }
