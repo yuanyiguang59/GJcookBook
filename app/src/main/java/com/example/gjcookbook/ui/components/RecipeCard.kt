@@ -60,7 +60,7 @@ fun RecipeCard(
                 ) {
                     with(sharedTransitionScope) {
                         imageModifier.sharedElement(
-                            sharedContentState = rememberSharedContentState(
+                            state = rememberSharedContentState(
                                 key = "recipe-image-${recipe.id}",
                             ),
                             animatedVisibilityScope = animatedVisibilityScope,

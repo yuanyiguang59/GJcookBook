@@ -270,7 +270,7 @@ private fun RecipeDetailContent(
                         .fillMaxWidth()
                         .aspectRatio(4f / 3f)
                         .sharedElement(
-                            sharedContentState = rememberSharedContentState(
+                            state = rememberSharedContentState(
                                 key = "recipe-image-${recipe.id}",
                             ),
                             animatedVisibilityScope = animatedVisibilityScope,
