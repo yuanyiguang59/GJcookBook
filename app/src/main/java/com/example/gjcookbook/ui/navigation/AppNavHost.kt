@@ -214,9 +214,13 @@ fun AppNavHost(
                             onBack = { navController.popBackStack() },
                             onEdit = { id -> navController.navigate(recipeEditRoute(id)) },
                             onRequestDelete = { recipe -> pendingDelete = recipe },
-                            onAddIngredientsToShopping = { names, fromRecipeId ->
+                            onAddIngredientsToShopping = { names, fromRecipeId, recipeName ->
                                 scope.launch {
-                                    shoppingRepository.addItems(names, fromRecipeId)
+                                    shoppingRepository.addItems(
+                                        names = names,
+                                        recipeId = fromRecipeId,
+                                        recipeName = recipeName,
+                                    )
                                 }
                             },
                             sharedTransitionScope = this@SharedTransitionLayout,

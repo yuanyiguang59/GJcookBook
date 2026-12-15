@@ -10,6 +10,7 @@ data class ShoppingItemEntity(
     val name: String,
     val isBought: Boolean,
     val recipeId: String?,
+    val recipeName: String?,
     val createdAt: Long,
 )
 
@@ -18,6 +19,7 @@ fun ShoppingItemEntity.toModel(): ShoppingItem = ShoppingItem(
     name = name,
     isBought = isBought,
     recipeId = recipeId,
+    recipeName = recipeName,
     createdAt = createdAt,
 )
 
@@ -26,5 +28,6 @@ fun ShoppingItem.toEntity(): ShoppingItemEntity = ShoppingItemEntity(
     name = name,
     isBought = isBought,
     recipeId = recipeId,
+    recipeName = recipeName,
     createdAt = createdAt,
 )

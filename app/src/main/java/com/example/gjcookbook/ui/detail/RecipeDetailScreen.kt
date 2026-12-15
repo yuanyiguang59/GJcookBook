@@ -88,7 +88,7 @@ fun RecipeDetailScreen(
     onBack: () -> Unit,
     onEdit: (String) -> Unit,
     onRequestDelete: (Recipe) -> Unit,
-    onAddIngredientsToShopping: ((List<String>, String) -> Unit)? = null,
+    onAddIngredientsToShopping: ((List<String>, String, String) -> Unit)? = null,
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
     modifier: Modifier = Modifier,
@@ -274,7 +274,7 @@ fun RecipeDetailScreen(
         AddToShoppingDialog(
             ingredients = recipe.ingredients,
             onConfirm = { selected ->
-                onAddIngredientsToShopping?.invoke(selected, recipe.id)
+                onAddIngredientsToShopping?.invoke(selected, recipe.id, recipe.title)
                 showShoppingDialog = false
                 pendingShoppingToast = true
             },

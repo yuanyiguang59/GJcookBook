@@ -12,7 +12,11 @@ import java.util.UUID
 
 interface ShoppingRepository {
     fun observeItems(): Flow<List<ShoppingItem>>
-    suspend fun addItems(names: List<String>, recipeId: String? = null)
+    suspend fun addItems(
+        names: List<String>,
+        recipeId: String? = null,
+        recipeName: String? = null,
+    )
     suspend fun setBought(id: String, bought: Boolean)
     suspend fun delete(id: String)
     suspend fun clearBought()
@@ -24,13 +28,19 @@ class RoomShoppingRepository(
     override fun observeItems(): Flow<List<ShoppingItem>> =
         dao.observeAll().map { list -> list.map { it.toModel() } }
 
-    override suspend fun addItems(names: List<String>, recipeId: String?) {
+    override suspend fun addItems(
+        names: List<String>,
+        recipeId: String?,
+        recipeName: String?,
+    ) {
         val now = System.currentTimeMillis()
+        val trimmedRecipeName = recipeName?.trim()?.takeIf { it.isNotEmpty() }
         val items = names.map { it.trim() }.filter { it.isNotEmpty() }.map { name ->
             ShoppingItem(
                 id = UUID.randomUUID().toString(),
                 name = name,
                 recipeId = recipeId,
+                recipeName = trimmedRecipeName,
                 createdAt = now,
             ).toEntity()
         }
@@ -57,13 +67,19 @@ class FakeShoppingRepository(
 
     override fun observeItems(): Flow<List<ShoppingItem>> = items
 
-    override suspend fun addItems(names: List<String>, recipeId: String?) {
+    override suspend fun addItems(
+        names: List<String>,
+        recipeId: String?,
+        recipeName: String?,
+    ) {
         val now = System.currentTimeMillis()
+        val trimmedRecipeName = recipeName?.trim()?.takeIf { it.isNotEmpty() }
         val added = names.map { it.trim() }.filter { it.isNotEmpty() }.map { name ->
             ShoppingItem(
                 id = UUID.randomUUID().toString(),
                 name = name,
                 recipeId = recipeId,
+                recipeName = trimmedRecipeName,
                 createdAt = now,
             )
         }

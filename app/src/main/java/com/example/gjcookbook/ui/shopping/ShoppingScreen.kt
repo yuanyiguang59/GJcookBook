@@ -136,21 +136,33 @@ fun ShoppingScreen(
                                 checked = item.isBought,
                                 onCheckedChange = { viewModel.toggleBought(item) },
                             )
-                            Text(
-                                text = item.name,
-                                style = MaterialTheme.typography.bodyLarge,
-                                textDecoration = if (item.isBought) {
-                                    TextDecoration.LineThrough
-                                } else {
-                                    null
-                                },
-                                color = if (item.isBought) {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
-                                },
-                                modifier = Modifier.weight(1f),
-                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = item.name,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    textDecoration = if (item.isBought) {
+                                        TextDecoration.LineThrough
+                                    } else {
+                                        null
+                                    },
+                                    color = if (item.isBought) {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    },
+                                )
+                                val recipeLabel = item.recipeName
+                                if (!recipeLabel.isNullOrBlank()) {
+                                    Text(
+                                        text = stringResource(
+                                            R.string.shopping_from_recipe,
+                                            recipeLabel,
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.secondary,
+                                    )
+                                }
+                            }
                             IconButton(onClick = { viewModel.delete(item.id) }) {
                                 Icon(
                                     imageVector = Icons.Filled.Delete,

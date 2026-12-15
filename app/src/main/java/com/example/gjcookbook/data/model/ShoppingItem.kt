@@ -5,5 +5,6 @@ data class ShoppingItem(
     val name: String,
     val isBought: Boolean = false,
     val recipeId: String? = null,
+    val recipeName: String? = null,
     val createdAt: Long = System.currentTimeMillis(),
 )

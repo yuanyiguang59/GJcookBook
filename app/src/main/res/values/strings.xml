@@ -62,6 +62,7 @@
     <string name="shopping_empty">清单是空的，去详情页添加原料吧</string>
     <string name="shopping_add_from_recipe">加入购物清单</string>
     <string name="shopping_added">已加入购物清单</string>
+    <string name="shopping_from_recipe">来自 · %1$s</string>
     <string name="timer_title">计时器</string>
     <string name="timer_start">开始计时</string>
     <string name="timer_cancel">取消</string>
