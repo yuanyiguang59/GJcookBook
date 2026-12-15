@@ -35,22 +35,34 @@ import com.example.gjcookbook.R
 import com.example.gjcookbook.data.image.RecipeImageStore
 import com.example.gjcookbook.data.model.Recipe
 import com.example.gjcookbook.data.repository.RecipeRepository
+import com.example.gjcookbook.ui.category.CategoryScreen
+import com.example.gjcookbook.ui.category.TagRecipesScreen
 import com.example.gjcookbook.ui.components.ConfirmDialog
 import com.example.gjcookbook.ui.detail.RecipeDetailScreen
 import com.example.gjcookbook.ui.edit.RecipeEditScreen
 import com.example.gjcookbook.ui.home.HomeScreen
+import com.example.gjcookbook.ui.navigation.TopLevelDestination.Category
 import com.example.gjcookbook.ui.navigation.TopLevelDestination.Home
 import com.example.gjcookbook.ui.navigation.TopLevelDestination.Profile
 import com.example.gjcookbook.ui.profile.ProfileScreen
+import java.net.URLDecoder
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
 import kotlinx.coroutines.launch
 
 private const val RecipeDetailRoute = "recipe/{recipeId}"
 private const val RecipeEditRoute = "recipe_edit?recipeId={recipeId}"
 private const val RecipeCreateRoute = "recipe_create"
+private const val TagRecipesRoute = "tag/{tag}"
 private const val RecipeIdArg = "recipeId"
+private const val TagArg = "tag"
 
 private fun recipeDetailRoute(recipeId: String) = "recipe/$recipeId"
 private fun recipeEditRoute(recipeId: String) = "recipe_edit?recipeId=$recipeId"
+private fun tagRecipesRoute(tag: String): String {
+    val encoded = URLEncoder.encode(tag, StandardCharsets.UTF_8.toString())
+    return "tag/$encoded"
+}
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -136,6 +148,33 @@ fun AppNavHost(
                     composable(Home.route) {
                         HomeScreen(
                             repository = repository,
+                            onRecipeClick = { recipeId ->
+                                navController.navigate(recipeDetailRoute(recipeId))
+                            },
+                            sharedTransitionScope = this@SharedTransitionLayout,
+                            animatedVisibilityScope = this,
+                        )
+                    }
+                    composable(Category.route) {
+                        CategoryScreen(
+                            repository = repository,
+                            onTagClick = { tag ->
+                                navController.navigate(tagRecipesRoute(tag))
+                            },
+                        )
+                    }
+                    composable(
+                        route = TagRecipesRoute,
+                        arguments = listOf(
+                            navArgument(TagArg) { type = NavType.StringType },
+                        ),
+                    ) { entry ->
+                        val raw = entry.arguments?.getString(TagArg).orEmpty()
+                        val tag = URLDecoder.decode(raw, StandardCharsets.UTF_8.toString())
+                        TagRecipesScreen(
+                            tag = tag,
+                            repository = repository,
+                            onBack = { navController.popBackStack() },
                             onRecipeClick = { recipeId ->
                                 navController.navigate(recipeDetailRoute(recipeId))
                             },
