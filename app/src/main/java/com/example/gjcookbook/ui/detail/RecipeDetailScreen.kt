@@ -44,11 +44,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -80,6 +83,7 @@ fun RecipeDetailScreen(
     onBack: () -> Unit,
     onEdit: (String) -> Unit,
     onRequestDelete: (Recipe) -> Unit,
+    onAddIngredientsToShopping: ((List<String>, String) -> Unit)? = null,
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
     modifier: Modifier = Modifier,
@@ -92,11 +96,24 @@ fun RecipeDetailScreen(
     var menuExpanded by remember { mutableStateOf(false) }
     var cookMode by rememberSaveable { mutableStateOf(false) }
     var checkedSteps by rememberSaveable { mutableStateOf(setOf<Int>()) }
+    var showShoppingDialog by remember { mutableStateOf(false) }
+    var pendingShoppingToast by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(pendingShoppingToast) {
+        if (pendingShoppingToast) {
+            snackbarHostState.showSnackbar(
+                message = "已加入购物清单",
+            )
+            pendingShoppingToast = false
+        }
+    }
 
     KeepScreenOn(enabled = cookMode)
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -165,6 +182,13 @@ fun RecipeDetailScreen(
                             onDismissRequest = { menuExpanded = false },
                         ) {
                             DropdownMenuItem(
+                                text = { Text(stringResource(R.string.shopping_add_from_recipe)) },
+                                onClick = {
+                                    menuExpanded = false
+                                    showShoppingDialog = true
+                                },
+                            )
+                            DropdownMenuItem(
                                 text = { Text(stringResource(R.string.recipe_detail_edit)) },
                                 onClick = {
                                     menuExpanded = false
@@ -225,6 +249,18 @@ fun RecipeDetailScreen(
                 )
             }
         }
+    }
+
+    if (showShoppingDialog && recipe != null) {
+        AddToShoppingDialog(
+            ingredients = recipe.ingredients,
+            onConfirm = { selected ->
+                onAddIngredientsToShopping?.invoke(selected, recipe.id)
+                showShoppingDialog = false
+                pendingShoppingToast = true
+            },
+            onDismiss = { showShoppingDialog = false },
+        )
     }
 }
 

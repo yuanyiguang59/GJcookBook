@@ -18,6 +18,7 @@ class MainActivity : ComponentActivity() {
             GJcookBookTheme(dynamicColor = false) {
                 AppNavHost(
                     repository = app.container.recipeRepository,
+                    shoppingRepository = app.container.shoppingRepository,
                     imageStore = app.container.imageStore,
                     modifier = Modifier.fillMaxSize(),
                 )

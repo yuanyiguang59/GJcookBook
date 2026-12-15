@@ -5,6 +5,8 @@ import com.example.gjcookbook.data.image.RecipeImageStore
 import com.example.gjcookbook.data.local.AppDatabase
 import com.example.gjcookbook.data.repository.RecipeRepository
 import com.example.gjcookbook.data.repository.RoomRecipeRepository
+import com.example.gjcookbook.data.repository.RoomShoppingRepository
+import com.example.gjcookbook.data.repository.ShoppingRepository
 
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
@@ -14,5 +16,8 @@ class AppContainer(context: Context) {
         dao = database.recipeDao(),
         tagDao = database.tagDao(),
         imageStore = imageStore,
+    )
+    val shoppingRepository: ShoppingRepository = RoomShoppingRepository(
+        dao = database.shoppingDao(),
     )
 }

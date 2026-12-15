@@ -35,6 +35,7 @@ import com.example.gjcookbook.R
 import com.example.gjcookbook.data.image.RecipeImageStore
 import com.example.gjcookbook.data.model.Recipe
 import com.example.gjcookbook.data.repository.RecipeRepository
+import com.example.gjcookbook.data.repository.ShoppingRepository
 import com.example.gjcookbook.ui.category.CategoryScreen
 import com.example.gjcookbook.ui.category.TagRecipesScreen
 import com.example.gjcookbook.ui.components.ConfirmDialog
@@ -45,6 +46,7 @@ import com.example.gjcookbook.ui.navigation.TopLevelDestination.Category
 import com.example.gjcookbook.ui.navigation.TopLevelDestination.Home
 import com.example.gjcookbook.ui.navigation.TopLevelDestination.Profile
 import com.example.gjcookbook.ui.profile.ProfileScreen
+import com.example.gjcookbook.ui.shopping.ShoppingScreen
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -54,6 +56,7 @@ private const val RecipeDetailRoute = "recipe/{recipeId}"
 private const val RecipeEditRoute = "recipe_edit?recipeId={recipeId}"
 private const val RecipeCreateRoute = "recipe_create"
 private const val TagRecipesRoute = "tag/{tag}"
+private const val ShoppingRoute = "shopping"
 private const val RecipeIdArg = "recipeId"
 private const val TagArg = "tag"
 
@@ -68,6 +71,7 @@ private fun tagRecipesRoute(tag: String): String {
 @Composable
 fun AppNavHost(
     repository: RecipeRepository,
+    shoppingRepository: ShoppingRepository,
     imageStore: RecipeImageStore,
     modifier: Modifier = Modifier,
 ) {
@@ -188,6 +192,13 @@ fun AppNavHost(
                             onRecipeClick = { recipeId ->
                                 navController.navigate(recipeDetailRoute(recipeId))
                             },
+                            onShoppingClick = { navController.navigate(ShoppingRoute) },
+                        )
+                    }
+                    composable(ShoppingRoute) {
+                        ShoppingScreen(
+                            shoppingRepository = shoppingRepository,
+                            onBack = { navController.popBackStack() },
                         )
                     }
                     composable(
@@ -203,6 +214,11 @@ fun AppNavHost(
                             onBack = { navController.popBackStack() },
                             onEdit = { id -> navController.navigate(recipeEditRoute(id)) },
                             onRequestDelete = { recipe -> pendingDelete = recipe },
+                            onAddIngredientsToShopping = { names, fromRecipeId ->
+                                scope.launch {
+                                    shoppingRepository.addItems(names, fromRecipeId)
+                                }
+                            },
                             sharedTransitionScope = this@SharedTransitionLayout,
                             animatedVisibilityScope = this,
                         )

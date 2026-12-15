@@ -32,6 +32,7 @@ import com.example.gjcookbook.data.repository.RecipeRepository
 fun ProfileScreen(
     repository: RecipeRepository,
     onRecipeClick: (String) -> Unit,
+    onShoppingClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: ProfileViewModel = viewModel(
@@ -50,6 +51,20 @@ fun ProfileScreen(
                 style = MaterialTheme.typography.headlineMedium,
             )
             Spacer(modifier = Modifier.height(12.dp))
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onShoppingClick),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+            ) {
+                Text(
+                    text = stringResource(R.string.profile_shopping),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                )
+            }
+            Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = stringResource(R.string.profile_favorites),
                 style = MaterialTheme.typography.titleLarge,
