@@ -1,5 +1,7 @@
 package com.example.gjcookbook.ui.navigation
 
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -8,6 +10,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -24,12 +27,14 @@ import com.example.gjcookbook.ui.detail.RecipeDetailScreen
 import com.example.gjcookbook.ui.home.HomeScreen
 import com.example.gjcookbook.ui.navigation.TopLevelDestination.Home
 import com.example.gjcookbook.ui.navigation.TopLevelDestination.Profile
+import kotlinx.coroutines.launch
 
 private const val RecipeDetailRoute = "recipe/{recipeId}"
 private const val RecipeIdArg = "recipeId"
 
 private fun recipeDetailRoute(recipeId: String) = "recipe/$recipeId"
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun AppNavHost(
     repository: RecipeRepository,
@@ -42,68 +47,82 @@ fun AppNavHost(
     val showBottomBar = TopLevelDestination.entries.any { destination ->
         currentDestination?.hierarchy?.any { it.route == destination.route } == true
     }
+    val scope = rememberCoroutineScope()
 
-    Scaffold(
-        modifier = modifier,
-        bottomBar = {
-            if (showBottomBar) {
-                NavigationBar {
-                    TopLevelDestination.entries.forEach { destination ->
-                        val selected = currentDestination
-                            ?.hierarchy
-                            ?.any { it.route == destination.route } == true
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                navController.navigate(destination.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
+    SharedTransitionLayout {
+        Scaffold(
+            modifier = modifier,
+            bottomBar = {
+                if (showBottomBar) {
+                    NavigationBar {
+                        TopLevelDestination.entries.forEach { destination ->
+                            val selected = currentDestination
+                                ?.hierarchy
+                                ?.any { it.route == destination.route } == true
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = {
+                                    navController.navigate(destination.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) {
+                                            saveState = true
+                                        }
+                                        launchSingleTop = true
+                                        restoreState = true
                                     }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = {
-                                Icon(
-                                    imageVector = destination.icon,
-                                    contentDescription = stringResource(destination.labelRes),
-                                )
-                            },
-                            label = { Text(stringResource(destination.labelRes)) },
-                        )
+                                },
+                                icon = {
+                                    Icon(
+                                        imageVector = destination.icon,
+                                        contentDescription = stringResource(destination.labelRes),
+                                    )
+                                },
+                                label = { Text(stringResource(destination.labelRes)) },
+                            )
+                        }
                     }
                 }
-            }
-        },
-    ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = Home.route,
-            modifier = Modifier.padding(innerPadding),
-        ) {
-            composable(Home.route) {
-                HomeScreen(
-                    repository = repository,
-                    onRecipeClick = { recipeId ->
-                        navController.navigate(recipeDetailRoute(recipeId))
-                    },
-                )
-            }
-            composable(Profile.route) {
-                ProfilePlaceholderScreen()
-            }
-            composable(
-                route = RecipeDetailRoute,
-                arguments = listOf(
-                    navArgument(RecipeIdArg) { type = NavType.StringType },
-                ),
-            ) { entry ->
-                val recipeId = entry.arguments?.getString(RecipeIdArg).orEmpty()
-                RecipeDetailScreen(
-                    recipeId = recipeId,
-                    repository = repository,
-                    onBack = { navController.popBackStack() },
-                )
+            },
+        ) { innerPadding ->
+            NavHost(
+                navController = navController,
+                startDestination = Home.route,
+                modifier = Modifier.padding(innerPadding),
+            ) {
+                composable(Home.route) {
+                    HomeScreen(
+                        repository = repository,
+                        onRecipeClick = { recipeId ->
+                            navController.navigate(recipeDetailRoute(recipeId))
+                        },
+                        sharedTransitionScope = this@SharedTransitionLayout,
+                        animatedVisibilityScope = this,
+                    )
+                }
+                composable(Profile.route) {
+                    ProfilePlaceholderScreen()
+                }
+                composable(
+                    route = RecipeDetailRoute,
+                    arguments = listOf(
+                        navArgument(RecipeIdArg) { type = NavType.StringType },
+                    ),
+                ) { entry ->
+                    val recipeId = entry.arguments?.getString(RecipeIdArg).orEmpty()
+                    RecipeDetailScreen(
+                        recipeId = recipeId,
+                        repository = repository,
+                        onBack = { navController.popBackStack() },
+                        onEdit = { /* wired in stage 4 */ },
+                        onRequestDelete = { recipe ->
+                            scope.launch {
+                                repository.delete(recipe.id)
+                                navController.popBackStack()
+                            }
+                        },
+                        sharedTransitionScope = this@SharedTransitionLayout,
+                        animatedVisibilityScope = this,
+                    )
+                }
             }
         }
     }

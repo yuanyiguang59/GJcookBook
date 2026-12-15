@@ -1,5 +1,8 @@
 package com.example.gjcookbook.ui.home
 
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -37,10 +40,13 @@ import com.example.gjcookbook.data.repository.RecipeRepository
 import com.example.gjcookbook.ui.components.RecipeCard
 import com.example.gjcookbook.ui.components.SoftTagChip
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun HomeScreen(
     repository: RecipeRepository,
     onRecipeClick: (String) -> Unit,
+    sharedTransitionScope: SharedTransitionScope,
+    animatedVisibilityScope: AnimatedVisibilityScope,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: HomeViewModel = viewModel(
@@ -77,6 +83,8 @@ fun HomeScreen(
                 recipe = recipe,
                 onClick = { onRecipeClick(recipe.id) },
                 aspectRatio = aspectRatios[index % aspectRatios.size],
+                sharedTransitionScope = sharedTransitionScope,
+                animatedVisibilityScope = animatedVisibilityScope,
             )
         }
     }

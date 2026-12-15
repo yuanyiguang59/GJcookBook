@@ -1,5 +1,8 @@
 package com.example.gjcookbook.ui.components
 
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,13 +28,15 @@ import androidx.compose.ui.unit.dp
 import com.example.gjcookbook.data.model.CookTimePresets
 import com.example.gjcookbook.data.model.Recipe
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalSharedTransitionApi::class)
 @Composable
 fun RecipeCard(
     recipe: Recipe,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     aspectRatio: Float = 0.85f,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
     val shape = RoundedCornerShape(14.dp)
     Surface(
@@ -45,11 +50,25 @@ fun RecipeCard(
         shadowElevation = 1.dp,
     ) {
         Column {
+            val imageModifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(aspectRatio)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(aspectRatio)
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                modifier = if (
+                    sharedTransitionScope != null && animatedVisibilityScope != null
+                ) {
+                    with(sharedTransitionScope) {
+                        imageModifier.sharedElement(
+                            sharedContentState = rememberSharedContentState(
+                                key = "recipe-image-${recipe.id}",
+                            ),
+                            animatedVisibilityScope = animatedVisibilityScope,
+                        )
+                    }
+                } else {
+                    imageModifier
+                },
             ) {
                 RecipeImage(
                     imageRef = recipe.imageRefs.firstOrNull(),
