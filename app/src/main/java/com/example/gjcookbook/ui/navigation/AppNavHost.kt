@@ -18,6 +18,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.gjcookbook.data.image.RecipeImageStore
+import com.example.gjcookbook.data.repository.RecipeRepository
 import com.example.gjcookbook.ui.detail.RecipeDetailScreen
 import com.example.gjcookbook.ui.home.HomeScreen
 import com.example.gjcookbook.ui.navigation.TopLevelDestination.Home
@@ -29,7 +31,11 @@ private const val RecipeIdArg = "recipeId"
 private fun recipeDetailRoute(recipeId: String) = "recipe/$recipeId"
 
 @Composable
-fun AppNavHost(modifier: Modifier = Modifier) {
+fun AppNavHost(
+    repository: RecipeRepository,
+    imageStore: RecipeImageStore,
+    modifier: Modifier = Modifier,
+) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
@@ -77,6 +83,7 @@ fun AppNavHost(modifier: Modifier = Modifier) {
         ) {
             composable(Home.route) {
                 HomeScreen(
+                    repository = repository,
                     onRecipeClick = { recipeId ->
                         navController.navigate(recipeDetailRoute(recipeId))
                     },
@@ -94,6 +101,7 @@ fun AppNavHost(modifier: Modifier = Modifier) {
                 val recipeId = entry.arguments?.getString(RecipeIdArg).orEmpty()
                 RecipeDetailScreen(
                     recipeId = recipeId,
+                    repository = repository,
                     onBack = { navController.popBackStack() },
                 )
             }

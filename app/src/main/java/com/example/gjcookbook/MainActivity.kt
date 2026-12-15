@@ -13,9 +13,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val app = application as GJcookBookApp
         setContent {
-            GJcookBookTheme {
-                AppNavHost(modifier = Modifier.fillMaxSize())
+            GJcookBookTheme(dynamicColor = false) {
+                AppNavHost(
+                    repository = app.container.recipeRepository,
+                    imageStore = app.container.imageStore,
+                    modifier = Modifier.fillMaxSize(),
+                )
             }
         }
     }

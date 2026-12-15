@@ -1,6 +1,9 @@
 package com.example.gjcookbook.data.repository
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -11,49 +14,66 @@ class FakeRecipeRepositoryTest {
     private val repository = FakeRecipeRepository()
 
     @Test
-    fun getRecipes_returnsAtLeastEightItems() {
-        assertTrue(repository.getRecipes().size >= 8)
+    fun observeRecipes_returnsAtLeastEightItems() = runTest {
+        assertTrue(repository.observeRecipes().first().size >= 8)
     }
 
     @Test
-    fun getRecipes_idsAreUnique() {
-        val ids = repository.getRecipes().map { it.id }
+    fun observeRecipes_idsAreUnique() = runTest {
+        val ids = repository.observeRecipes().first().map { it.id }
         assertEquals(ids.size, ids.toSet().size)
     }
 
     @Test
-    fun getRecipes_eachHasNonEmptyIngredientsAndSteps() {
-        repository.getRecipes().forEach { recipe ->
+    fun observeRecipes_eachHasNonEmptyIngredientsAndSteps() = runTest {
+        repository.observeRecipes().first().forEach { recipe ->
             assertTrue(recipe.id.isNotBlank())
             assertTrue(recipe.title.isNotBlank())
             assertTrue(recipe.ingredients.isNotEmpty())
             assertTrue(recipe.ingredients.all { it.isNotBlank() })
             assertTrue(recipe.steps.isNotEmpty())
             assertTrue(recipe.steps.all { it.isNotBlank() })
+            assertTrue(recipe.tags.isNotEmpty())
         }
     }
 
     @Test
-    fun getRecipeById_returnsMatchingRecipe() {
-        val first = repository.getRecipes().first()
-        val found = repository.getRecipeById(first.id)
+    fun getRecipe_returnsMatchingRecipe() = runTest {
+        val first = repository.observeRecipes().first().first()
+        val found = repository.getRecipe(first.id)
         assertNotNull(found)
         assertEquals(first, found)
     }
 
     @Test
-    fun getRecipeById_unknownId_returnsNull() {
-        assertNull(repository.getRecipeById("does-not-exist"))
+    fun getRecipe_unknownId_returnsNull() = runTest {
+        assertNull(repository.getRecipe("does-not-exist"))
     }
 
     @Test
-    fun getRecipeById_differentIds_returnDistinctContent() {
-        val tomatoEgg = repository.getRecipeById("tomato-egg")
-        val braisedPork = repository.getRecipeById("braised-pork")
+    fun getRecipe_differentIds_returnDistinctContent() = runTest {
+        val tomatoEgg = repository.getRecipe("tomato-egg")
+        val braisedPork = repository.getRecipe("braised-pork")
         assertNotNull(tomatoEgg)
         assertNotNull(braisedPork)
         assertTrue(tomatoEgg!!.title != braisedPork!!.title)
         assertTrue(tomatoEgg.ingredients != braisedPork.ingredients)
         assertTrue(tomatoEgg.steps != braisedPork.steps)
+    }
+
+    @Test
+    fun setFavorite_updatesFavoriteFlag() = runTest {
+        repository.setFavorite("tomato-egg", true)
+        val recipe = repository.getRecipe("tomato-egg")
+        assertNotNull(recipe)
+        assertTrue(recipe!!.isFavorite)
+        repository.setFavorite("tomato-egg", false)
+        assertFalse(repository.getRecipe("tomato-egg")!!.isFavorite)
+    }
+
+    @Test
+    fun delete_removesRecipe() = runTest {
+        repository.delete("tomato-egg")
+        assertNull(repository.getRecipe("tomato-egg"))
     }
 }

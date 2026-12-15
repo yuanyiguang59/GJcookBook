@@ -3,7 +3,6 @@ package com.example.gjcookbook.ui.detail
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,7 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -23,31 +22,32 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.gjcookbook.R
-import com.example.gjcookbook.data.model.Difficulty
+import com.example.gjcookbook.data.model.CookTimePresets
 import com.example.gjcookbook.data.model.Recipe
-import com.example.gjcookbook.data.repository.FakeRecipeRepository
 import com.example.gjcookbook.data.repository.RecipeRepository
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecipeDetailScreen(
     recipeId: String,
+    repository: RecipeRepository,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    repository: RecipeRepository? = null,
 ) {
-    val fallbackRepository = remember { FakeRecipeRepository() }
-    val recipeRepository = repository ?: fallbackRepository
-    val recipe = remember(recipeId, recipeRepository) {
-        recipeRepository.getRecipeById(recipeId)
-    }
+    val viewModel: RecipeDetailViewModel = viewModel(
+        factory = RecipeDetailViewModel.Factory(recipeId, repository),
+    )
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val recipe = uiState.recipe
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -62,7 +62,7 @@ fun RecipeDetailScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.Filled.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.recipe_detail_back),
                         )
                     }
@@ -70,13 +70,13 @@ fun RecipeDetailScreen(
             )
         },
     ) { innerPadding ->
-        if (recipe == null) {
+        if (recipe == null && !uiState.isLoading) {
             RecipeNotFoundContent(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
             )
-        } else {
+        } else if (recipe != null) {
             RecipeDetailContent(
                 recipe = recipe,
                 contentPadding = innerPadding,
@@ -133,18 +133,14 @@ private fun RecipeDetailContent(
         }
         item {
             Text(
-                text = stringResource(
-                    R.string.recipe_meta,
-                    recipe.cookTimeMinutes,
-                    difficultyLabel(recipe.difficulty),
-                ),
+                text = CookTimePresets.label(recipe.cookTimeMinutes),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         item {
             Text(
-                text = recipe.summary,
+                text = recipe.tags.joinToString(" · "),
                 style = MaterialTheme.typography.bodyLarge,
             )
         }
@@ -177,14 +173,4 @@ private fun SectionHeader(text: String, modifier: Modifier = Modifier) {
         style = MaterialTheme.typography.titleMedium,
         modifier = modifier.padding(top = 8.dp, bottom = 4.dp),
     )
-}
-
-@Composable
-private fun difficultyLabel(difficulty: Difficulty): String {
-    val resId = when (difficulty) {
-        Difficulty.EASY -> R.string.difficulty_easy
-        Difficulty.MEDIUM -> R.string.difficulty_medium
-        Difficulty.HARD -> R.string.difficulty_hard
-    }
-    return stringResource(resId)
 }

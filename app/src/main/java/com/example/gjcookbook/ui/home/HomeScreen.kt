@@ -21,7 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,21 +29,23 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.gjcookbook.R
-import com.example.gjcookbook.data.model.Difficulty
+import com.example.gjcookbook.data.model.CookTimePresets
 import com.example.gjcookbook.data.model.Recipe
-import com.example.gjcookbook.data.repository.FakeRecipeRepository
 import com.example.gjcookbook.data.repository.RecipeRepository
 
 @Composable
 fun HomeScreen(
+    repository: RecipeRepository,
     onRecipeClick: (String) -> Unit,
     modifier: Modifier = Modifier,
-    repository: RecipeRepository? = null,
 ) {
-    val fallbackRepository = remember { FakeRecipeRepository() }
-    val recipeRepository = repository ?: fallbackRepository
-    val recipes = remember(recipeRepository) { recipeRepository.getRecipes() }
+    val viewModel: HomeViewModel = viewModel(
+        factory = HomeViewModel.Factory(repository),
+    )
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -58,7 +60,11 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            items(recipes, key = { it.id }) { recipe ->
+            items(
+                items = uiState.recipes,
+                key = { it.id },
+                contentType = { "recipe" },
+            ) { recipe ->
                 RecipeListItem(
                     recipe = recipe,
                     onClick = { onRecipeClick(recipe.id) },
@@ -98,32 +104,18 @@ private fun RecipeListItem(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = recipe.summary,
+                text = recipe.tags.joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = stringResource(
-                    R.string.recipe_meta,
-                    recipe.cookTimeMinutes,
-                    difficultyLabel(recipe.difficulty),
-                ),
+                text = CookTimePresets.label(recipe.cookTimeMinutes),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
-}
-
-@Composable
-private fun difficultyLabel(difficulty: Difficulty): String {
-    val resId = when (difficulty) {
-        Difficulty.EASY -> R.string.difficulty_easy
-        Difficulty.MEDIUM -> R.string.difficulty_medium
-        Difficulty.HARD -> R.string.difficulty_hard
-    }
-    return stringResource(resId)
 }
