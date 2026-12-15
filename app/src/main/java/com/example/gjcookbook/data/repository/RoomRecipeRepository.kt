@@ -2,9 +2,13 @@ package com.example.gjcookbook.data.repository
 
 import com.example.gjcookbook.data.image.RecipeImageStore
 import com.example.gjcookbook.data.local.RecipeDao
+import com.example.gjcookbook.data.local.TagDao
+import com.example.gjcookbook.data.local.TagEntity
 import com.example.gjcookbook.data.local.toEntity
 import com.example.gjcookbook.data.local.toModel
+import com.example.gjcookbook.data.model.PresetTags
 import com.example.gjcookbook.data.model.Recipe
+import com.example.gjcookbook.data.model.TagCatalog
 import com.example.gjcookbook.data.seed.SampleRecipes
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -13,6 +17,7 @@ import kotlinx.coroutines.sync.withLock
 
 class RoomRecipeRepository(
     private val dao: RecipeDao,
+    private val tagDao: TagDao,
     private val imageStore: RecipeImageStore,
 ) : RecipeRepository {
 
@@ -30,6 +35,12 @@ class RoomRecipeRepository(
     override fun observeRecipe(id: String): Flow<Recipe?> =
         dao.observeById(id).map { it?.toModel() }
 
+    override fun observeCustomTags(): Flow<List<String>> =
+        tagDao.observeAll().map { list -> list.map { it.name } }
+
+    override fun observeAllTags(): Flow<List<String>> =
+        observeCustomTags().map { TagCatalog.allAvailable(it) }
+
     override suspend fun getRecipe(id: String): Recipe? = dao.getById(id)?.toModel()
 
     override suspend fun upsert(recipe: Recipe) {
@@ -39,7 +50,7 @@ class RoomRecipeRepository(
     override suspend fun delete(id: String) {
         val existing = dao.getById(id)
         if (existing != null) {
-            imageStore.deleteFiles(existing.imageRefs)
+            imageStore.deleteFiles(existing.imageRefs.filterNot { it.startsWith("res:") })
             dao.deleteById(id)
         }
     }
@@ -48,9 +59,47 @@ class RoomRecipeRepository(
         dao.setFavorite(id, favorite, System.currentTimeMillis())
     }
 
+    override suspend fun addCustomTag(name: String): Result<Unit> {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return Result.failure(IllegalArgumentException("标签不能为空"))
+        if (trimmed in PresetTags.ALL) return Result.failure(IllegalArgumentException("该标签已在预置列表中"))
+        tagDao.insert(TagEntity(name = trimmed))
+        return Result.success(Unit)
+    }
+
+    override suspend fun deleteCustomTag(name: String): Result<Unit> {
+        if (name in PresetTags.ALL) {
+            return Result.failure(IllegalArgumentException("预置标签不可删除"))
+        }
+        if (isTagInUse(name)) {
+            return Result.failure(IllegalStateException("有菜谱正在使用该标签，请先解除后再删除"))
+        }
+        tagDao.delete(name)
+        return Result.success(Unit)
+    }
+
+    override suspend fun isTagInUse(name: String): Boolean =
+        dao.getAll().any { name in it.tags }
+
     override suspend fun ensureSeeded() = seedMutex.withLock {
         if (dao.count() == 0) {
             dao.insertAll(SampleRecipes.ALL.map { it.toEntity() })
+        } else {
+            syncSampleImages()
+        }
+    }
+
+    private suspend fun syncSampleImages() {
+        SampleRecipes.ALL.forEach { sample ->
+            val existing = dao.getById(sample.id) ?: return@forEach
+            if (!existing.isUserCreated && existing.imageRefs != sample.imageRefs) {
+                dao.upsert(
+                    existing.copy(
+                        imageRefs = sample.imageRefs,
+                        updatedAt = System.currentTimeMillis(),
+                    ),
+                )
+            }
         }
     }
 }

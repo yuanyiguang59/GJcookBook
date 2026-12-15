@@ -3,8 +3,10 @@ package com.example.gjcookbook.ui.components
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -109,12 +111,14 @@ fun RecipeCard(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SoftTagChip(
     text: String,
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val bg = if (selected) {
         MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
@@ -126,6 +130,14 @@ fun SoftTagChip(
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
+    val interaction = when {
+        onClick != null && onLongClick != null -> Modifier.combinedClickable(
+            onClick = onClick,
+            onLongClick = onLongClick,
+        )
+        onClick != null -> Modifier.clickable(onClick = onClick)
+        else -> Modifier
+    }
     Text(
         text = text,
         style = MaterialTheme.typography.labelMedium,
@@ -133,7 +145,7 @@ fun SoftTagChip(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
             .background(bg)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(interaction)
             .padding(horizontal = 8.dp, vertical = 4.dp),
     )
 }

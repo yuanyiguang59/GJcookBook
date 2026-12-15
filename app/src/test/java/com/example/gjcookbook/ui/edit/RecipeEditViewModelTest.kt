@@ -4,6 +4,7 @@ import com.example.gjcookbook.data.model.Recipe
 import com.example.gjcookbook.data.repository.FakeRecipeRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -42,9 +43,9 @@ class RecipeEditViewModelTest {
         assertEquals("请至少选择一个标签", vm.validate())
         vm.toggleTag("家常")
         assertEquals("请填写原料", vm.validate())
-        vm.updateIngredients("鸡蛋\n番茄")
+        vm.updateIngredients(listOf("鸡蛋", "番茄"))
         assertEquals("请填写步骤", vm.validate())
-        vm.updateSteps("炒一下")
+        vm.updateSteps(listOf("炒一下"))
         assertNull(vm.validate())
     }
 
@@ -54,8 +55,8 @@ class RecipeEditViewModelTest {
         vm.updateTitle("新菜")
         vm.toggleTag("家常")
         vm.updateCookTime(20)
-        vm.updateIngredients("盐")
-        vm.updateSteps("调味")
+        vm.updateIngredients(listOf("盐"))
+        vm.updateSteps(listOf("调味"))
         var savedId: String? = null
         vm.save { savedId = it }
         advanceUntilIdle()
@@ -89,5 +90,14 @@ class RecipeEditViewModelTest {
         assertEquals(setOf("川菜"), state.selectedTags)
         assertEquals(30, state.cookTimeMinutes)
         assertTrue(state.isEdit)
+    }
+
+    @Test
+    fun createCustomTag_selectsAndLists() = runTest {
+        val vm = RecipeEditViewModel(null, repository)
+        vm.createCustomTag("减脂")
+        advanceUntilIdle()
+        assertTrue(repository.observeCustomTags().first().contains("减脂"))
+        assertTrue(vm.uiState.value.selectedTags.contains("减脂"))
     }
 }

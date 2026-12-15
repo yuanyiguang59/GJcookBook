@@ -35,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.gjcookbook.R
-import com.example.gjcookbook.data.model.PresetTags
 import com.example.gjcookbook.data.repository.RecipeRepository
 import com.example.gjcookbook.ui.components.RecipeCard
 import com.example.gjcookbook.ui.components.SoftTagChip
@@ -69,6 +68,7 @@ fun HomeScreen(
         item(span = StaggeredGridItemSpan.FullLine, contentType = "header") {
             HomeHeader(
                 query = uiState.query,
+                availableTags = uiState.availableTags,
                 selectedTag = uiState.selectedTag,
                 onQueryChange = viewModel::onQueryChange,
                 onTagSelected = viewModel::onTagSelected,
@@ -93,6 +93,7 @@ fun HomeScreen(
 @Composable
 private fun HomeHeader(
     query: String,
+    availableTags: List<String>,
     selectedTag: String?,
     onQueryChange: (String) -> Unit,
     onTagSelected: (String?) -> Unit,
@@ -127,7 +128,7 @@ private fun HomeHeader(
         )
         Spacer(modifier = Modifier.height(10.dp))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(PresetTags.ALL, key = { it }) { tag ->
+            items(availableTags, key = { it }) { tag ->
                 SoftTagChip(
                     text = tag,
                     selected = selectedTag == tag,

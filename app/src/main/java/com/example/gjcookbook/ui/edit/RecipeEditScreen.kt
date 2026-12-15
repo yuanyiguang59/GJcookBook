@@ -27,8 +27,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.RestaurantMenu
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.SoupKitchen
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -41,12 +46,15 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,13 +66,18 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.gjcookbook.R
 import com.example.gjcookbook.data.image.RecipeImageStore
 import com.example.gjcookbook.data.model.CookTimePresets
-import com.example.gjcookbook.data.model.PresetTags
+import com.example.gjcookbook.data.model.TagCatalog
 import com.example.gjcookbook.data.repository.RecipeRepository
+import com.example.gjcookbook.ui.components.EditableLineList
 import com.example.gjcookbook.ui.components.RecipeImage
+import com.example.gjcookbook.ui.components.SectionHeader
 import com.example.gjcookbook.ui.components.SoftTagChip
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalLayoutApi::class,
+)
 @Composable
 fun RecipeEditScreen(
     recipeId: String?,
@@ -82,6 +95,9 @@ fun RecipeEditScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    var showCreateTag by remember { mutableStateOf(false) }
+    var newTagName by remember { mutableStateOf("") }
+    var pendingDeleteTag by remember { mutableStateOf<String?>(null) }
 
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia(9),
@@ -101,6 +117,7 @@ fun RecipeEditScreen(
     LaunchedEffect(uiState.errorMessage) {
         val msg = uiState.errorMessage ?: return@LaunchedEffect
         snackbarHostState.showSnackbar(msg)
+        viewModel.clearMessage()
     }
 
     Scaffold(
@@ -142,9 +159,9 @@ fun RecipeEditScreen(
                 shape = RoundedCornerShape(12.dp),
             )
             Spacer(modifier = Modifier.height(16.dp))
-            Text(
+            SectionHeader(
                 text = stringResource(R.string.edit_add_photos),
-                style = MaterialTheme.typography.titleMedium,
+                icon = Icons.Filled.AddPhotoAlternate,
             )
             Text(
                 text = stringResource(R.string.edit_photos_hint),
@@ -210,9 +227,9 @@ fun RecipeEditScreen(
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
-            Text(
+            SectionHeader(
                 text = stringResource(R.string.edit_field_time),
-                style = MaterialTheme.typography.titleMedium,
+                icon = Icons.Filled.Schedule,
             )
             Spacer(modifier = Modifier.height(8.dp))
             FlowRow(
@@ -232,42 +249,60 @@ fun RecipeEditScreen(
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
-            Text(
+            SectionHeader(
                 text = stringResource(R.string.edit_field_tags),
-                style = MaterialTheme.typography.titleMedium,
+                icon = Icons.AutoMirrored.Filled.Label,
             )
             Spacer(modifier = Modifier.height(8.dp))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                PresetTags.ALL.forEach { tag ->
+                uiState.availableTags.forEach { tag ->
                     SoftTagChip(
                         text = tag,
                         selected = tag in uiState.selectedTags,
                         onClick = { viewModel.toggleTag(tag) },
+                        onLongClick = if (!TagCatalog.isPreset(tag)) {
+                            { pendingDeleteTag = tag }
+                        } else {
+                            null
+                        },
                     )
                 }
+                SoftTagChip(
+                    text = stringResource(R.string.edit_create_tag),
+                    selected = false,
+                    onClick = { showCreateTag = true },
+                )
             }
             Spacer(modifier = Modifier.height(16.dp))
-            OutlinedTextField(
-                value = uiState.ingredientsText,
-                onValueChange = viewModel::updateIngredients,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(140.dp),
-                label = { Text(stringResource(R.string.edit_field_ingredients)) },
-                shape = RoundedCornerShape(12.dp),
+            SectionHeader(
+                text = stringResource(R.string.edit_field_ingredients),
+                icon = Icons.Filled.RestaurantMenu,
             )
-            Spacer(modifier = Modifier.height(12.dp))
-            OutlinedTextField(
-                value = uiState.stepsText,
-                onValueChange = viewModel::updateSteps,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(180.dp),
-                label = { Text(stringResource(R.string.edit_field_steps)) },
-                shape = RoundedCornerShape(12.dp),
+            Spacer(modifier = Modifier.height(8.dp))
+            EditableLineList(
+                lines = uiState.ingredients,
+                onLinesChange = viewModel::updateIngredients,
+                singleLine = true,
+                focusIndex = uiState.ingredientFocusIndex,
+                onFocusConsumed = viewModel::consumeIngredientFocus,
+                onLineInserted = viewModel::requestIngredientFocus,
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            SectionHeader(
+                text = stringResource(R.string.edit_field_steps),
+                icon = Icons.Filled.SoupKitchen,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            EditableLineList(
+                lines = uiState.steps,
+                onLinesChange = viewModel::updateSteps,
+                singleLine = false,
+                focusIndex = uiState.stepFocusIndex,
+                onFocusConsumed = viewModel::consumeStepFocus,
+                onLineInserted = viewModel::requestStepFocus,
             )
             Spacer(modifier = Modifier.height(20.dp))
             Button(
@@ -295,5 +330,55 @@ fun RecipeEditScreen(
             }
             Spacer(modifier = Modifier.height(24.dp))
         }
+    }
+
+    if (showCreateTag) {
+        AlertDialog(
+            onDismissRequest = { showCreateTag = false },
+            title = { Text(stringResource(R.string.edit_create_tag_title)) },
+            text = {
+                OutlinedTextField(
+                    value = newTagName,
+                    onValueChange = { newTagName = it.replace("\n", "") },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.edit_create_tag_hint)) },
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.createCustomTag(newTagName)
+                        newTagName = ""
+                        showCreateTag = false
+                    },
+                ) { Text(stringResource(R.string.action_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCreateTag = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    pendingDeleteTag?.let { tag ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteTag = null },
+            title = { Text(stringResource(R.string.edit_delete_tag_title)) },
+            text = { Text(stringResource(R.string.edit_delete_tag_message, tag)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteCustomTag(tag)
+                        pendingDeleteTag = null
+                    },
+                ) { Text(stringResource(R.string.action_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteTag = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
     }
 }

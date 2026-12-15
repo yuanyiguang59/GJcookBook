@@ -12,7 +12,7 @@ object SampleRecipes {
             title = "番茄炒蛋",
             cookTimeMinutes = 15,
             tags = listOf("家常", "快手", "下饭"),
-            imageRefs = listOf("res:recipe_tomato_egg"),
+            imageRefs = listOf("res:recipe_tomato_egg", "res:recipe_tomato_egg_2", "res:recipe_tomato_egg_3"),
             ingredients = listOf("鸡蛋 3 个", "番茄 2 个", "葱花适量", "盐、糖、食用油适量"),
             steps = listOf(
                 "鸡蛋加少许盐打散，番茄切块。",
@@ -29,7 +29,7 @@ object SampleRecipes {
             title = "红烧肉",
             cookTimeMinutes = 90,
             tags = listOf("家常", "肉类", "下饭"),
-            imageRefs = listOf("res:recipe_braised_pork"),
+            imageRefs = listOf("res:recipe_braised_pork", "res:recipe_braised_pork_2", "res:recipe_braised_pork_3"),
             ingredients = listOf("五花肉 500 克", "冰糖 30 克", "生姜、大葱、料酒", "生抽、老抽、八角适量"),
             steps = listOf(
                 "五花肉切块，冷水下锅焯烫去血沫，捞出沥干。",
@@ -62,7 +62,7 @@ object SampleRecipes {
             title = "麻婆豆腐",
             cookTimeMinutes = 30,
             tags = listOf("川菜", "下饭", "家常"),
-            imageRefs = listOf("res:recipe_mapo_tofu"),
+            imageRefs = listOf("res:recipe_mapo_tofu", "res:recipe_mapo_tofu_2", "res:recipe_mapo_tofu_3"),
             ingredients = listOf("嫩豆腐 1 盒", "牛肉末 100 克", "豆瓣酱 1 大勺", "花椒粉、蒜末、葱花、淀粉适量"),
             steps = listOf(
                 "豆腐切块，热水焯一下沥干。",

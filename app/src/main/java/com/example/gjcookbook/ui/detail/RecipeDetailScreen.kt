@@ -28,10 +28,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.RestaurantMenu
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.SoupKitchen
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -65,6 +69,7 @@ import com.example.gjcookbook.data.model.CookTimePresets
 import com.example.gjcookbook.data.model.Recipe
 import com.example.gjcookbook.data.repository.RecipeRepository
 import com.example.gjcookbook.ui.components.RecipeImage
+import com.example.gjcookbook.ui.components.SectionHeader
 import com.example.gjcookbook.ui.components.SoftTagChip
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
@@ -324,12 +329,16 @@ private fun RecipeDetailContent(
         }
         item {
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                Text(
+                SectionHeader(
                     text = CookTimePresets.label(recipe.cookTimeMinutes),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
+                    icon = Icons.Filled.Schedule,
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
+                SectionHeader(
+                    text = stringResource(R.string.edit_field_tags),
+                    icon = Icons.AutoMirrored.Filled.Label,
+                )
+                Spacer(modifier = Modifier.height(8.dp))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -339,7 +348,10 @@ private fun RecipeDetailContent(
                     }
                 }
                 Spacer(modifier = Modifier.height(18.dp))
-                SectionHeader(text = stringResource(R.string.recipe_detail_ingredients))
+                SectionHeader(
+                    text = stringResource(R.string.recipe_detail_ingredients),
+                    icon = Icons.Filled.RestaurantMenu,
+                )
                 Spacer(modifier = Modifier.height(6.dp))
                 recipe.ingredients.forEach { ingredient ->
                     Text(
@@ -349,7 +361,10 @@ private fun RecipeDetailContent(
                     )
                 }
                 Spacer(modifier = Modifier.height(16.dp))
-                SectionHeader(text = stringResource(R.string.recipe_detail_steps))
+                SectionHeader(
+                    text = stringResource(R.string.recipe_detail_steps),
+                    icon = Icons.Filled.SoupKitchen,
+                )
                 Spacer(modifier = Modifier.height(6.dp))
                 recipe.steps.forEachIndexed { index, step ->
                     Text(
@@ -389,7 +404,10 @@ private fun CookModeContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(modifier = Modifier.height(12.dp))
-            SectionHeader(text = stringResource(R.string.recipe_detail_steps))
+            SectionHeader(
+                text = stringResource(R.string.recipe_detail_steps),
+                icon = Icons.Filled.SoupKitchen,
+            )
         }
         itemsIndexed(recipe.steps) { index, step ->
             val checked = index in checkedSteps
@@ -419,13 +437,4 @@ private fun CookModeContent(
             }
         }
     }
-}
-
-@Composable
-private fun SectionHeader(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleLarge,
-        modifier = modifier,
-    )
 }

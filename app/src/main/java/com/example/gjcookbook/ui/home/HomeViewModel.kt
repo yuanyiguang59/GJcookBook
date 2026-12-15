@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.stateIn
 
 data class HomeUiState(
     val recipes: List<Recipe> = emptyList(),
+    val availableTags: List<String> = emptyList(),
     val query: String = "",
     val selectedTag: String? = null,
     val isLoading: Boolean = true,
@@ -27,9 +28,10 @@ class HomeViewModel(
 
     val uiState: StateFlow<HomeUiState> = combine(
         repository.observeRecipes(),
+        repository.observeAllTags(),
         query,
         selectedTag,
-    ) { recipes, q, tag ->
+    ) { recipes, tags, q, tag ->
         val filtered = recipes.filter { recipe ->
             val matchesQuery = q.isBlank() ||
                 recipe.title.contains(q, ignoreCase = true) ||
@@ -39,6 +41,7 @@ class HomeViewModel(
         }
         HomeUiState(
             recipes = filtered,
+            availableTags = tags,
             query = q,
             selectedTag = tag,
             isLoading = false,

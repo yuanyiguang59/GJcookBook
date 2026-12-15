@@ -12,6 +12,7 @@ class AppContainer(context: Context) {
     val imageStore = RecipeImageStore(appContext)
     val recipeRepository: RecipeRepository = RoomRecipeRepository(
         dao = database.recipeDao(),
+        tagDao = database.tagDao(),
         imageStore = imageStore,
     )
 }
