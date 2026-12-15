@@ -118,7 +118,7 @@ class RecipeEditViewModel(
                 id = id,
                 title = state.title.trim(),
                 cookTimeMinutes = state.cookTimeMinutes,
-                tags = PresetTagsOrder(state.selectedTags),
+                tags = orderedTags(state.selectedTags),
                 imageRefs = state.imageRefs,
                 ingredients = state.ingredientsText.lines().map { it.trim() }.filter { it.isNotEmpty() },
                 steps = state.stepsText.lines().map { it.trim() }.filter { it.isNotEmpty() },
@@ -134,9 +134,8 @@ class RecipeEditViewModel(
         }
     }
 
-    private fun PresetTagsOrder(selected: Set<String>): List<String> {
-        return com.example.gjcookbook.data.model.PresetTags.ALL.filter { it in selected }
-    }
+    private fun orderedTags(selected: Set<String>): List<String> =
+        com.example.gjcookbook.data.model.PresetTags.ALL.filter { it in selected }
 
     class Factory(
         private val recipeId: String?,

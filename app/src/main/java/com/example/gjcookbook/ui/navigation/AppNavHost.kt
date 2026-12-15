@@ -2,7 +2,12 @@ package com.example.gjcookbook.ui.navigation
 
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -21,18 +26,23 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.gjcookbook.R
 import com.example.gjcookbook.data.image.RecipeImageStore
 import com.example.gjcookbook.data.repository.RecipeRepository
 import com.example.gjcookbook.ui.detail.RecipeDetailScreen
+import com.example.gjcookbook.ui.edit.RecipeEditScreen
 import com.example.gjcookbook.ui.home.HomeScreen
 import com.example.gjcookbook.ui.navigation.TopLevelDestination.Home
 import com.example.gjcookbook.ui.navigation.TopLevelDestination.Profile
 import kotlinx.coroutines.launch
 
 private const val RecipeDetailRoute = "recipe/{recipeId}"
+private const val RecipeEditRoute = "recipe_edit?recipeId={recipeId}"
+private const val RecipeCreateRoute = "recipe_create"
 private const val RecipeIdArg = "recipeId"
 
 private fun recipeDetailRoute(recipeId: String) = "recipe/$recipeId"
+private fun recipeEditRoute(recipeId: String) = "recipe_edit?recipeId=$recipeId"
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -44,9 +54,11 @@ fun AppNavHost(
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
+    val currentRoute = currentDestination?.route
     val showBottomBar = TopLevelDestination.entries.any { destination ->
         currentDestination?.hierarchy?.any { it.route == destination.route } == true
     }
+    val showFab = currentRoute == Home.route
     val scope = rememberCoroutineScope()
 
     SharedTransitionLayout {
@@ -82,46 +94,100 @@ fun AppNavHost(
                     }
                 }
             },
+            floatingActionButton = {
+                if (showFab) {
+                    FloatingActionButton(
+                        onClick = { navController.navigate(RecipeCreateRoute) },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Add,
+                            contentDescription = stringResource(R.string.fab_add_recipe),
+                        )
+                    }
+                }
+            },
         ) { innerPadding ->
-            NavHost(
-                navController = navController,
-                startDestination = Home.route,
-                modifier = Modifier.padding(innerPadding),
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
             ) {
-                composable(Home.route) {
-                    HomeScreen(
-                        repository = repository,
-                        onRecipeClick = { recipeId ->
-                            navController.navigate(recipeDetailRoute(recipeId))
-                        },
-                        sharedTransitionScope = this@SharedTransitionLayout,
-                        animatedVisibilityScope = this,
-                    )
-                }
-                composable(Profile.route) {
-                    ProfilePlaceholderScreen()
-                }
-                composable(
-                    route = RecipeDetailRoute,
-                    arguments = listOf(
-                        navArgument(RecipeIdArg) { type = NavType.StringType },
-                    ),
-                ) { entry ->
-                    val recipeId = entry.arguments?.getString(RecipeIdArg).orEmpty()
-                    RecipeDetailScreen(
-                        recipeId = recipeId,
-                        repository = repository,
-                        onBack = { navController.popBackStack() },
-                        onEdit = { /* wired in stage 4 */ },
-                        onRequestDelete = { recipe ->
-                            scope.launch {
-                                repository.delete(recipe.id)
-                                navController.popBackStack()
-                            }
-                        },
-                        sharedTransitionScope = this@SharedTransitionLayout,
-                        animatedVisibilityScope = this,
-                    )
+                NavHost(
+                    navController = navController,
+                    startDestination = Home.route,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    composable(Home.route) {
+                        HomeScreen(
+                            repository = repository,
+                            onRecipeClick = { recipeId ->
+                                navController.navigate(recipeDetailRoute(recipeId))
+                            },
+                            sharedTransitionScope = this@SharedTransitionLayout,
+                            animatedVisibilityScope = this,
+                        )
+                    }
+                    composable(Profile.route) {
+                        ProfilePlaceholderScreen()
+                    }
+                    composable(
+                        route = RecipeDetailRoute,
+                        arguments = listOf(
+                            navArgument(RecipeIdArg) { type = NavType.StringType },
+                        ),
+                    ) { entry ->
+                        val recipeId = entry.arguments?.getString(RecipeIdArg).orEmpty()
+                        RecipeDetailScreen(
+                            recipeId = recipeId,
+                            repository = repository,
+                            onBack = { navController.popBackStack() },
+                            onEdit = { id -> navController.navigate(recipeEditRoute(id)) },
+                            onRequestDelete = { recipe ->
+                                scope.launch {
+                                    repository.delete(recipe.id)
+                                    navController.popBackStack()
+                                }
+                            },
+                            sharedTransitionScope = this@SharedTransitionLayout,
+                            animatedVisibilityScope = this,
+                        )
+                    }
+                    composable(RecipeCreateRoute) {
+                        RecipeEditScreen(
+                            recipeId = null,
+                            repository = repository,
+                            imageStore = imageStore,
+                            onBack = { navController.popBackStack() },
+                            onSaved = { id ->
+                                navController.navigate(recipeDetailRoute(id)) {
+                                    popUpTo(Home.route)
+                                }
+                            },
+                        )
+                    }
+                    composable(
+                        route = RecipeEditRoute,
+                        arguments = listOf(
+                            navArgument(RecipeIdArg) {
+                                type = NavType.StringType
+                                nullable = true
+                                defaultValue = null
+                            },
+                        ),
+                    ) { entry ->
+                        val recipeId = entry.arguments?.getString(RecipeIdArg)
+                        RecipeEditScreen(
+                            recipeId = recipeId,
+                            repository = repository,
+                            imageStore = imageStore,
+                            onBack = { navController.popBackStack() },
+                            onSaved = { id ->
+                                navController.navigate(recipeDetailRoute(id)) {
+                                    popUpTo(Home.route)
+                                }
+                            },
+                        )
+                    }
                 }
             }
         }
