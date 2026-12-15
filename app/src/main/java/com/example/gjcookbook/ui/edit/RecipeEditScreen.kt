@@ -72,7 +72,7 @@ fun RecipeEditScreen(
     imageStore: RecipeImageStore,
     onBack: () -> Unit,
     onSaved: (String) -> Unit,
-    onRequestSaveConfirm: ((onConfirm: () -> Unit) -> Unit)? = null,
+    onRequestSaveConfirm: ((title: String, onConfirm: () -> Unit) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: RecipeEditViewModel = viewModel(
@@ -278,7 +278,7 @@ fun RecipeEditScreen(
                     }
                     val doSave = { viewModel.save(onSaved = onSaved) }
                     if (uiState.isEdit && onRequestSaveConfirm != null) {
-                        onRequestSaveConfirm(doSave)
+                        onRequestSaveConfirm(uiState.title.trim().ifBlank { "菜谱" }, doSave)
                     } else {
                         doSave()
                     }

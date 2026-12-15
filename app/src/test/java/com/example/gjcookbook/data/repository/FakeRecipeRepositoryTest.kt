@@ -1,5 +1,6 @@
 package com.example.gjcookbook.data.repository
 
+import com.example.gjcookbook.data.model.Recipe
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -67,6 +68,7 @@ class FakeRecipeRepositoryTest {
         val recipe = repository.getRecipe("tomato-egg")
         assertNotNull(recipe)
         assertTrue(recipe!!.isFavorite)
+        assertEquals(1, repository.observeFavorites().first().size)
         repository.setFavorite("tomato-egg", false)
         assertFalse(repository.getRecipe("tomato-egg")!!.isFavorite)
     }
@@ -75,5 +77,23 @@ class FakeRecipeRepositoryTest {
     fun delete_removesRecipe() = runTest {
         repository.delete("tomato-egg")
         assertNull(repository.getRecipe("tomato-egg"))
+    }
+
+    @Test
+    fun upsert_userRecipe_appearsInUserCreated() = runTest {
+        repository.upsert(
+            Recipe(
+                id = "mine-1",
+                title = "我的菜",
+                cookTimeMinutes = 10,
+                tags = listOf("家常"),
+                imageRefs = emptyList(),
+                ingredients = listOf("盐"),
+                steps = listOf("撒盐"),
+                isUserCreated = true,
+            ),
+        )
+        val mine = repository.observeUserCreated().first()
+        assertTrue(mine.any { it.id == "mine-1" })
     }
 }

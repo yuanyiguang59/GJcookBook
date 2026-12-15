@@ -15,9 +15,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -28,12 +33,15 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.gjcookbook.R
 import com.example.gjcookbook.data.image.RecipeImageStore
+import com.example.gjcookbook.data.model.Recipe
 import com.example.gjcookbook.data.repository.RecipeRepository
+import com.example.gjcookbook.ui.components.ConfirmDialog
 import com.example.gjcookbook.ui.detail.RecipeDetailScreen
 import com.example.gjcookbook.ui.edit.RecipeEditScreen
 import com.example.gjcookbook.ui.home.HomeScreen
 import com.example.gjcookbook.ui.navigation.TopLevelDestination.Home
 import com.example.gjcookbook.ui.navigation.TopLevelDestination.Profile
+import com.example.gjcookbook.ui.profile.ProfileScreen
 import kotlinx.coroutines.launch
 
 private const val RecipeDetailRoute = "recipe/{recipeId}"
@@ -60,6 +68,11 @@ fun AppNavHost(
     }
     val showFab = currentRoute == Home.route
     val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+
+    var pendingDelete by remember { mutableStateOf<Recipe?>(null) }
+    var pendingSaveAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var pendingSaveTitle by remember { mutableStateOf("") }
 
     SharedTransitionLayout {
         Scaffold(
@@ -97,7 +110,10 @@ fun AppNavHost(
             floatingActionButton = {
                 if (showFab) {
                     FloatingActionButton(
-                        onClick = { navController.navigate(RecipeCreateRoute) },
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            navController.navigate(RecipeCreateRoute)
+                        },
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Add,
@@ -128,7 +144,12 @@ fun AppNavHost(
                         )
                     }
                     composable(Profile.route) {
-                        ProfilePlaceholderScreen()
+                        ProfileScreen(
+                            repository = repository,
+                            onRecipeClick = { recipeId ->
+                                navController.navigate(recipeDetailRoute(recipeId))
+                            },
+                        )
                     }
                     composable(
                         route = RecipeDetailRoute,
@@ -142,12 +163,7 @@ fun AppNavHost(
                             repository = repository,
                             onBack = { navController.popBackStack() },
                             onEdit = { id -> navController.navigate(recipeEditRoute(id)) },
-                            onRequestDelete = { recipe ->
-                                scope.launch {
-                                    repository.delete(recipe.id)
-                                    navController.popBackStack()
-                                }
-                            },
+                            onRequestDelete = { recipe -> pendingDelete = recipe },
                             sharedTransitionScope = this@SharedTransitionLayout,
                             animatedVisibilityScope = this,
                         )
@@ -186,10 +202,46 @@ fun AppNavHost(
                                     popUpTo(Home.route)
                                 }
                             },
+                            onRequestSaveConfirm = { title, confirm ->
+                                pendingSaveTitle = title
+                                pendingSaveAction = confirm
+                            },
                         )
                     }
                 }
             }
+        }
+
+        pendingDelete?.let { recipe ->
+            ConfirmDialog(
+                title = stringResource(R.string.recipe_delete_confirm_title),
+                message = stringResource(R.string.recipe_delete_confirm_message, recipe.title),
+                onConfirm = {
+                    val target = recipe
+                    pendingDelete = null
+                    scope.launch {
+                        repository.delete(target.id)
+                        navController.popBackStack()
+                    }
+                },
+                onDismiss = { pendingDelete = null },
+            )
+        }
+
+        pendingSaveAction?.let { action ->
+            ConfirmDialog(
+                title = stringResource(R.string.recipe_save_confirm_title),
+                message = stringResource(
+                    R.string.recipe_save_confirm_message,
+                    pendingSaveTitle.ifBlank { "菜谱" },
+                ),
+                onConfirm = {
+                    val run = action
+                    pendingSaveAction = null
+                    run()
+                },
+                onDismiss = { pendingSaveAction = null },
+            )
         }
     }
 }
