@@ -83,13 +83,14 @@ fun RecipeEditScreen(
     recipeId: String?,
     repository: RecipeRepository,
     imageStore: RecipeImageStore,
+    currentUser: String,
     onBack: () -> Unit,
     onSaved: (String) -> Unit,
     onRequestSaveConfirm: ((title: String, onConfirm: () -> Unit) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: RecipeEditViewModel = viewModel(
-        factory = RecipeEditViewModel.Factory(recipeId, repository),
+        factory = RecipeEditViewModel.Factory(recipeId, repository, currentUser),
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current

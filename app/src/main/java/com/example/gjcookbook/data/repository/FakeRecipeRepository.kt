@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.update
 class FakeRecipeRepository(
     initial: List<Recipe> = SampleRecipes.ALL,
     initialCustomTags: List<String> = emptyList(),
+    private val currentUser: String? = null,
 ) : RecipeRepository {
 
     private val recipes = MutableStateFlow(initial)
@@ -24,7 +25,11 @@ class FakeRecipeRepository(
         recipes.map { list -> list.filter { it.isFavorite } }
 
     override fun observeUserCreated(): Flow<List<Recipe>> =
-        recipes.map { list -> list.filter { it.isUserCreated } }
+        recipes.map { list ->
+            list.filter { recipe ->
+                recipe.isUserCreated && (currentUser == null || recipe.ownerId == currentUser)
+            }
+        }
 
     override fun observeRecipe(id: String): Flow<Recipe?> =
         recipes.map { list -> list.find { it.id == id } }
@@ -37,14 +42,29 @@ class FakeRecipeRepository(
     override suspend fun getRecipe(id: String): Recipe? =
         recipes.value.find { it.id == id }
 
+    override suspend fun getAllRecipes(): List<Recipe> = recipes.value
+
     override suspend fun upsert(recipe: Recipe) {
+        val existing = recipes.value.find { it.id == recipe.id }
+        if (currentUser != null && existing != null && !existing.canModify(currentUser)) {
+            throw IllegalStateException("只能修改自己的菜")
+        }
+        val toSave = if (currentUser != null && recipe.isUserCreated) {
+            recipe.copy(ownerId = recipe.ownerId.ifBlank { currentUser })
+        } else {
+            recipe
+        }
         recipes.update { current ->
-            val without = current.filterNot { it.id == recipe.id }
-            without + recipe
+            val without = current.filterNot { it.id == toSave.id }
+            without + toSave
         }
     }
 
     override suspend fun delete(id: String) {
+        val existing = recipes.value.find { it.id == id }
+        if (currentUser != null && existing != null && !existing.canModify(currentUser)) {
+            throw IllegalStateException("只能删除自己的菜")
+        }
         recipes.update { current -> current.filterNot { it.id == id } }
     }
 
@@ -82,6 +102,25 @@ class FakeRecipeRepository(
     override suspend fun ensureSeeded() {
         if (recipes.value.isEmpty()) {
             recipes.value = SampleRecipes.ALL
+        }
+    }
+
+    override suspend fun claimUnownedRecipes(ownerId: String) {
+        recipes.update { current ->
+            current.map { recipe ->
+                if (recipe.isUserCreated && recipe.ownerId.isBlank()) {
+                    recipe.copy(ownerId = ownerId)
+                } else {
+                    recipe
+                }
+            }
+        }
+    }
+
+    override suspend fun applyImported(recipe: Recipe) {
+        recipes.update { current ->
+            val without = current.filterNot { it.id == recipe.id }
+            without + recipe
         }
     }
 }

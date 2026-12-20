@@ -18,6 +18,7 @@ data class RecipeEntity(
     val coverColor: Long,
     val createdAt: Long,
     val updatedAt: Long,
+    val ownerId: String = "",
 )
 
 fun RecipeEntity.toModel(): Recipe = Recipe(
@@ -33,6 +34,7 @@ fun RecipeEntity.toModel(): Recipe = Recipe(
     coverColor = coverColor,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    ownerId = ownerId,
 )
 
 fun Recipe.toEntity(): RecipeEntity = RecipeEntity(
@@ -48,4 +50,5 @@ fun Recipe.toEntity(): RecipeEntity = RecipeEntity(
     coverColor = coverColor,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    ownerId = ownerId,
 )

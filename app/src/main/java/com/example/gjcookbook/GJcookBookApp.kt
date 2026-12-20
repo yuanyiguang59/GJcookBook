@@ -18,6 +18,9 @@ class GJcookBookApp : Application() {
         container = AppContainer(this)
         appScope.launch {
             container.recipeRepository.ensureSeeded()
+            container.authRepository.currentUser()?.let { user ->
+                container.recipeRepository.claimUnownedRecipes(user)
+            }
         }
     }
 }

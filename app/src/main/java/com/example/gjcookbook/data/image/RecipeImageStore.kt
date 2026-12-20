@@ -32,4 +32,16 @@ class RecipeImageStore(context: Context) {
             }
         }
     }
+
+    suspend fun readBytes(path: String): ByteArray? = withContext(Dispatchers.IO) {
+        if (path.startsWith("res:")) return@withContext null
+        val file = File(path)
+        if (!file.exists() || !file.isFile) null else file.readBytes()
+    }
+
+    suspend fun writeImportedImage(bytes: ByteArray): String = withContext(Dispatchers.IO) {
+        val dest = File(imagesDir, "${UUID.randomUUID()}.jpg")
+        dest.writeBytes(bytes)
+        dest.absolutePath
+    }
 }

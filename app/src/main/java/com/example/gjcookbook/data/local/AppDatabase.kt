@@ -9,8 +9,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [RecipeEntity::class, TagEntity::class, ShoppingItemEntity::class],
-    version = 4,
+    entities = [RecipeEntity::class, TagEntity::class, ShoppingItemEntity::class, UserEntity::class],
+    version = 5,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -18,6 +18,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun recipeDao(): RecipeDao
     abstract fun tagDao(): TagDao
     abstract fun shoppingDao(): ShoppingDao
+    abstract fun userDao(): UserDao
 
     companion object {
         @Volatile
@@ -56,6 +57,22 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE recipes ADD COLUMN ownerId TEXT NOT NULL DEFAULT ''",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS users (" +
+                        "username TEXT NOT NULL PRIMARY KEY, " +
+                        "passwordSalt TEXT NOT NULL, " +
+                        "passwordHash TEXT NOT NULL, " +
+                        "createdAt INTEGER NOT NULL" +
+                        ")",
+                )
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -63,7 +80,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "gjcookbook.db",
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                     .also { instance = it }
             }

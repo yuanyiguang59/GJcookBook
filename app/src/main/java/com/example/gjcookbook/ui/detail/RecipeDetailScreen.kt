@@ -85,6 +85,7 @@ import com.example.gjcookbook.ui.timer.StartTimerDialog
 fun RecipeDetailScreen(
     recipeId: String,
     repository: RecipeRepository,
+    currentUser: String,
     onBack: () -> Unit,
     onEdit: (String) -> Unit,
     onRequestDelete: (Recipe) -> Unit,
@@ -203,20 +204,22 @@ fun RecipeDetailScreen(
                                     showShoppingDialog = true
                                 },
                             )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.recipe_detail_edit)) },
-                                onClick = {
-                                    menuExpanded = false
-                                    onEdit(recipe.id)
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.recipe_detail_delete)) },
-                                onClick = {
-                                    menuExpanded = false
-                                    onRequestDelete(recipe)
-                                },
-                            )
+                            if (recipe.canModify(currentUser)) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.recipe_detail_edit)) },
+                                    onClick = {
+                                        menuExpanded = false
+                                        onEdit(recipe.id)
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.recipe_detail_delete)) },
+                                    onClick = {
+                                        menuExpanded = false
+                                        onRequestDelete(recipe)
+                                    },
+                                )
+                            }
                         }
                     }
                 },

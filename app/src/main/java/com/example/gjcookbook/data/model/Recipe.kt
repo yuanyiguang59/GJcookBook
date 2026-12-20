@@ -14,4 +14,11 @@ data class Recipe(
     val coverColor: Long = 0xFFD7CCC8,
     val createdAt: Long = 0L,
     val updatedAt: Long = 0L,
-)
+    val ownerId: String = "",
+) {
+    fun canModify(currentUser: String?): Boolean {
+        if (!isUserCreated) return true
+        if (currentUser.isNullOrBlank()) return false
+        return ownerId.isBlank() || ownerId == currentUser
+    }
+}

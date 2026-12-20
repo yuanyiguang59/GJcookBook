@@ -37,7 +37,7 @@ class RecipeEditViewModelTest {
 
     @Test
     fun validate_requiresTitleTagsIngredientsSteps() = runTest {
-        val vm = RecipeEditViewModel(null, repository)
+        val vm = RecipeEditViewModel(null, repository, "tester")
         assertEquals("请填写菜名", vm.validate())
         vm.updateTitle("番茄炒蛋")
         assertEquals("请至少选择一个标签", vm.validate())
@@ -51,7 +51,7 @@ class RecipeEditViewModelTest {
 
     @Test
     fun save_createsUserRecipe() = runTest {
-        val vm = RecipeEditViewModel(null, repository)
+        val vm = RecipeEditViewModel(null, repository, "tester")
         vm.updateTitle("新菜")
         vm.toggleTag("家常")
         vm.updateCookTime(20)
@@ -83,7 +83,7 @@ class RecipeEditViewModelTest {
                 isUserCreated = true,
             ),
         )
-        val vm = RecipeEditViewModel("x1", repository)
+        val vm = RecipeEditViewModel("x1", repository, "tester")
         advanceUntilIdle()
         val state = vm.uiState.value
         assertEquals("旧菜", state.title)
@@ -94,7 +94,7 @@ class RecipeEditViewModelTest {
 
     @Test
     fun createCustomTag_selectsAndLists() = runTest {
-        val vm = RecipeEditViewModel(null, repository)
+        val vm = RecipeEditViewModel(null, repository, "tester")
         vm.createCustomTag("减脂")
         advanceUntilIdle()
         assertTrue(repository.observeCustomTags().first().contains("减脂"))

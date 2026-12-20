@@ -19,6 +19,11 @@ interface RecipeDao {
     @Query("SELECT * FROM recipes WHERE isUserCreated = 1 ORDER BY updatedAt DESC")
     fun observeUserCreated(): Flow<List<RecipeEntity>>
 
+    @Query(
+        "SELECT * FROM recipes WHERE isUserCreated = 1 AND ownerId = :ownerId ORDER BY updatedAt DESC",
+    )
+    fun observeOwnedBy(ownerId: String): Flow<List<RecipeEntity>>
+
     @Query("SELECT * FROM recipes WHERE id = :id LIMIT 1")
     fun observeById(id: String): Flow<RecipeEntity?>
 
@@ -45,4 +50,9 @@ interface RecipeDao {
 
     @Query("UPDATE recipes SET isFavorite = :favorite, updatedAt = :updatedAt WHERE id = :id")
     suspend fun setFavorite(id: String, favorite: Boolean, updatedAt: Long)
+
+    @Query(
+        "UPDATE recipes SET ownerId = :ownerId WHERE isUserCreated = 1 AND (ownerId IS NULL OR ownerId = '')",
+    )
+    suspend fun claimUnowned(ownerId: String)
 }

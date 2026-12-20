@@ -11,6 +11,7 @@ import com.example.gjcookbook.data.model.Recipe
 import com.example.gjcookbook.data.model.TagCatalog
 import com.example.gjcookbook.data.seed.SampleRecipes
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -19,6 +20,8 @@ class RoomRecipeRepository(
     private val dao: RecipeDao,
     private val tagDao: TagDao,
     private val imageStore: RecipeImageStore,
+    private val currentUser: () -> String?,
+    private val sessionUser: Flow<String?>,
 ) : RecipeRepository {
 
     private val seedMutex = Mutex()
@@ -30,7 +33,15 @@ class RoomRecipeRepository(
         dao.observeFavorites().map { list -> list.map { it.toModel() } }
 
     override fun observeUserCreated(): Flow<List<Recipe>> =
-        dao.observeUserCreated().map { list -> list.map { it.toModel() } }
+        combine(sessionUser, dao.observeAll()) { user, list ->
+            if (user.isNullOrBlank()) {
+                emptyList()
+            } else {
+                list.filter { it.isUserCreated && it.ownerId == user }
+                    .sortedByDescending { it.updatedAt }
+                    .map { it.toModel() }
+            }
+        }
 
     override fun observeRecipe(id: String): Flow<Recipe?> =
         dao.observeById(id).map { it?.toModel() }
@@ -43,16 +54,33 @@ class RoomRecipeRepository(
 
     override suspend fun getRecipe(id: String): Recipe? = dao.getById(id)?.toModel()
 
+    override suspend fun getAllRecipes(): List<Recipe> = dao.getAll().map { it.toModel() }
+
     override suspend fun upsert(recipe: Recipe) {
-        dao.upsert(recipe.toEntity())
+        val existing = dao.getById(recipe.id)?.toModel()
+        if (existing != null && !existing.canModify(currentUser())) {
+            throw IllegalStateException("只能修改自己的菜")
+        }
+        val user = currentUser()
+        val toSave = if (recipe.isUserCreated) {
+            val owner = recipe.ownerId.ifBlank { user.orEmpty() }
+            if (user.isNullOrBlank() || owner != user) {
+                throw IllegalStateException("只能保存自己的菜")
+            }
+            recipe.copy(ownerId = owner)
+        } else {
+            recipe
+        }
+        dao.upsert(toSave.toEntity())
     }
 
     override suspend fun delete(id: String) {
-        val existing = dao.getById(id)
-        if (existing != null) {
-            imageStore.deleteFiles(existing.imageRefs.filterNot { it.startsWith("res:") })
-            dao.deleteById(id)
+        val existing = dao.getById(id)?.toModel() ?: return
+        if (!existing.canModify(currentUser())) {
+            throw IllegalStateException("只能删除自己的菜")
         }
+        imageStore.deleteFiles(existing.imageRefs.filterNot { it.startsWith("res:") })
+        dao.deleteById(id)
     }
 
     override suspend fun setFavorite(id: String, favorite: Boolean) {
@@ -87,6 +115,14 @@ class RoomRecipeRepository(
         } else {
             syncSampleImages()
         }
+    }
+
+    override suspend fun claimUnownedRecipes(ownerId: String) {
+        dao.claimUnowned(ownerId)
+    }
+
+    override suspend fun applyImported(recipe: Recipe) {
+        dao.upsert(recipe.toEntity())
     }
 
     private suspend fun syncSampleImages() {

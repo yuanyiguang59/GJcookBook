@@ -32,10 +32,13 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.gjcookbook.R
+import com.example.gjcookbook.data.auth.AuthRepository
 import com.example.gjcookbook.data.image.RecipeImageStore
 import com.example.gjcookbook.data.model.Recipe
+import com.example.gjcookbook.data.pack.RecipePackService
 import com.example.gjcookbook.data.repository.RecipeRepository
 import com.example.gjcookbook.data.repository.ShoppingRepository
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gjcookbook.ui.category.CategoryScreen
 import com.example.gjcookbook.ui.category.TagRecipesScreen
 import com.example.gjcookbook.ui.components.ConfirmDialog
@@ -73,8 +76,12 @@ fun AppNavHost(
     repository: RecipeRepository,
     shoppingRepository: ShoppingRepository,
     imageStore: RecipeImageStore,
+    authRepository: AuthRepository,
+    packService: RecipePackService,
     modifier: Modifier = Modifier,
 ) {
+    val currentUser by authRepository.session.collectAsStateWithLifecycle()
+    val signedInUser = currentUser.orEmpty()
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
@@ -189,6 +196,8 @@ fun AppNavHost(
                     composable(Profile.route) {
                         ProfileScreen(
                             repository = repository,
+                            authRepository = authRepository,
+                            packService = packService,
                             onRecipeClick = { recipeId ->
                                 navController.navigate(recipeDetailRoute(recipeId))
                             },
@@ -211,6 +220,7 @@ fun AppNavHost(
                         RecipeDetailScreen(
                             recipeId = recipeId,
                             repository = repository,
+                            currentUser = signedInUser,
                             onBack = { navController.popBackStack() },
                             onEdit = { id -> navController.navigate(recipeEditRoute(id)) },
                             onRequestDelete = { recipe -> pendingDelete = recipe },
@@ -232,6 +242,7 @@ fun AppNavHost(
                             recipeId = null,
                             repository = repository,
                             imageStore = imageStore,
+                            currentUser = signedInUser,
                             onBack = { navController.popBackStack() },
                             onSaved = { id ->
                                 navController.navigate(recipeDetailRoute(id)) {
@@ -255,6 +266,7 @@ fun AppNavHost(
                             recipeId = recipeId,
                             repository = repository,
                             imageStore = imageStore,
+                            currentUser = signedInUser,
                             onBack = { navController.popBackStack() },
                             onSaved = { id ->
                                 navController.navigate(recipeDetailRoute(id)) {
@@ -275,12 +287,12 @@ fun AppNavHost(
             ConfirmDialog(
                 title = stringResource(R.string.recipe_delete_confirm_title),
                 message = stringResource(R.string.recipe_delete_confirm_message, recipe.title),
-                onConfirm = {
+                    onConfirm = {
                     val target = recipe
                     pendingDelete = null
                     scope.launch {
-                        repository.delete(target.id)
-                        navController.popBackStack()
+                        runCatching { repository.delete(target.id) }
+                            .onSuccess { navController.popBackStack() }
                     }
                 },
                 onDismiss = { pendingDelete = null },

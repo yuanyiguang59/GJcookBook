@@ -44,6 +44,7 @@ data class RecipeEditUiState(
 class RecipeEditViewModel(
     private val recipeId: String?,
     private val repository: RecipeRepository,
+    private val currentUser: String,
 ) : ViewModel() {
 
     private val form = MutableStateFlow(RecipeEditUiState(isLoading = recipeId != null))
@@ -66,7 +67,9 @@ class RecipeEditViewModel(
         if (recipeId != null) {
             viewModelScope.launch {
                 val recipe = repository.getRecipe(recipeId)
-                if (recipe != null) {
+                if (recipe != null && !recipe.canModify(currentUser)) {
+                    form.update { it.copy(isLoading = false, errorMessage = "只能修改自己的菜") }
+                } else if (recipe != null) {
                     form.value = RecipeEditUiState(
                         id = recipe.id,
                         title = recipe.title,
@@ -191,8 +194,14 @@ class RecipeEditViewModel(
                 coverColor = state.coverColor,
                 createdAt = state.createdAt.takeIf { it > 0 } ?: now,
                 updatedAt = now,
+                ownerId = if (state.id == null || state.isUserCreated) currentUser else "",
             )
-            repository.upsert(recipe)
+            try {
+                repository.upsert(recipe)
+            } catch (e: Exception) {
+                form.update { it.copy(isSaving = false, errorMessage = e.message ?: "保存失败") }
+                return@launch
+            }
             form.update { it.copy(isSaving = false) }
             onSaved(id)
         }
@@ -201,11 +210,12 @@ class RecipeEditViewModel(
     class Factory(
         private val recipeId: String?,
         private val repository: RecipeRepository,
+        private val currentUser: String,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             require(modelClass.isAssignableFrom(RecipeEditViewModel::class.java))
-            return RecipeEditViewModel(recipeId, repository) as T
+            return RecipeEditViewModel(recipeId, repository, currentUser) as T
         }
     }
 }
